@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "steam.h"
+#include "vr.h"
 #include <time.h>
 
 /*
@@ -2112,6 +2113,14 @@ void SCR_UpdateScreen (void)
 		return;				// not initialized yet
 
 
+#ifdef USE_VR
+	if (vr_state.initialized && vr_enabled.value)
+	{
+		VR_Begin2D ();
+		VR_ProcessUIPointer ();
+	}
+#endif
+
 	GL_BeginRendering (&glx, &gly, &glwidth, &glheight);
 
 	//
@@ -2185,6 +2194,14 @@ void SCR_UpdateScreen (void)
 	Draw_Flush ();
 
 	GL_EndGroup ();
+
+#ifdef USE_VR
+	if (vr_state.initialized && vr_enabled.value)
+	{
+		VR_End2D ();
+		VR_Draw3DUIScreen ();
+	}
+#endif
 
 	GL_EndRendering ();
 }

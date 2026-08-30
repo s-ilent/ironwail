@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "snd_codec.h"
 #include "bgmusic.h"
+#include "vr.h"
 
 static void S_Play (void);
 static void S_PlayVol (void);
@@ -829,10 +830,25 @@ void S_Update (vec3_t origin, vec3_t forward, vec3_t right, vec3_t up)
 	if (!sound_started || (snd_blocked > 0))
 		return;
 
-	VectorCopy(origin, listener_origin);
-	VectorCopy(forward, listener_forward);
-	VectorCopy(right, listener_right);
-	VectorCopy(up, listener_up);
+#ifdef USE_VR
+	if (vr_state.initialized && vr_enabled.value)
+	{
+		vec3_t hmd_angles;
+		QuatToYawPitchRoll(vr_state.eyes[0].pose.orientation, hmd_angles);
+		AngleVectors(hmd_angles, listener_forward, listener_right, listener_up);
+
+		listener_origin[0] = -vr_state.eyes[0].pose.position.z * METERS_TO_UNITS + cl_entities[cl.viewentity].origin[0];
+		listener_origin[1] = -vr_state.eyes[0].pose.position.x * METERS_TO_UNITS + cl_entities[cl.viewentity].origin[1];
+		listener_origin[2] =  vr_state.eyes[0].pose.position.y * METERS_TO_UNITS + cl_entities[cl.viewentity].origin[2] + cl.viewheight;
+	}
+	else
+#endif
+	{
+		VectorCopy(origin, listener_origin);
+		VectorCopy(forward, listener_forward);
+		VectorCopy(right, listener_right);
+		VectorCopy(up, listener_up);
+	}
 
 // update general area ambient sound sources
 	S_UpdateAmbientSounds ();

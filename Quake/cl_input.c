@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // rights reserved.
 
 #include "quakedef.h"
+#include "vr.h"
 
 extern cvar_t cl_maxpitch; //johnfitz -- variable pitch clamping
 extern cvar_t cl_minpitch; //johnfitz -- variable pitch clamping
@@ -404,12 +405,25 @@ void CL_SendMove (const usercmd_t *cmd)
 
 		MSG_WriteFloat (&buf, cl.mtime[0]);	// so server can get ping times
 
+		vec3_t send_angles;
+#ifdef USE_VR
+		if (vr_state.initialized && vr_enabled.value)
+		{
+			int gun_hand = (vr_lefthanded.value != 0) ? 0 : 1;
+			VectorCopy(cl.handrot[gun_hand], send_angles);
+		}
+		else
+#endif
+		{
+			VectorCopy(cl.viewangles, send_angles);
+		}
+
 		for (i=0 ; i<3 ; i++)
 			//johnfitz -- 16-bit angles for PROTOCOL_FITZQUAKE
 			if (cl.protocol == PROTOCOL_NETQUAKE)
-				MSG_WriteAngle (&buf, cl.viewangles[i], cl.protocolflags);
+				MSG_WriteAngle (&buf, send_angles[i], cl.protocolflags);
 			else
-				MSG_WriteAngle16 (&buf, cl.viewangles[i], cl.protocolflags);
+				MSG_WriteAngle16 (&buf, send_angles[i], cl.protocolflags);
 			//johnfitz
 
 		MSG_WriteShort (&buf, cmd->forwardmove);

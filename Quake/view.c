@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // view.c -- player eye positioning
 
 #include "quakedef.h"
+#include "vr.h"
 
 /*
 
@@ -79,6 +80,10 @@ Used by view and sv_user
 */
 float V_CalcRoll (vec3_t angles, vec3_t velocity)
 {
+#ifdef USE_VR
+	if (vr_enabled.value)
+		return 0.0f;
+#endif
 	vec3_t	forward, right, up;
 	float	sign;
 	float	side;
@@ -110,6 +115,10 @@ V_CalcBob
 */
 float V_CalcBob (void)
 {
+#ifdef USE_VR
+	if (vr_enabled.value)
+		return 0.0f;
+#endif
 	float	bob;
 	float	cycle;
 
@@ -306,6 +315,11 @@ void V_ParseDamage (void)
 		cl.cshifts[CSHIFT_DAMAGE].percent = 0;
 	if (cl.cshifts[CSHIFT_DAMAGE].percent > 150)
 		cl.cshifts[CSHIFT_DAMAGE].percent = 150;
+
+#ifdef USE_VR
+	if (vr_enabled.value && !vr_viewkick.value)
+		return;
+#endif
 
 	if (armor > blood)
 	{

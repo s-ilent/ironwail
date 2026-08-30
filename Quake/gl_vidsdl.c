@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // gl_vidsdl.c -- SDL GL vid component
 
 #include "quakedef.h"
+#include "vr.h"
 #include "cfgfile.h"
 #include "bgmusic.h"
 #include "resource.h"
@@ -1734,6 +1735,10 @@ void	VID_Init (void)
 
 	GL_Init ();
 	GL_SetupState ();
+
+#ifdef USE_VR
+	VR_Init ();
+#endif
 	cmd = Cmd_AddCommand ("gl_info", GL_Info_f); //johnfitz
 	if (cmd)
 		cmd->completion = GL_Info_Completion_f;
