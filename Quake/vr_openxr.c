@@ -257,33 +257,40 @@ static qboolean VR_CreateSwapchains (void)
     return true;
 }
 
+static qboolean cvars_registered = false;
+
 qboolean VR_Init (void)
 {
-    memset(&vr_state, 0, sizeof(vr_state));
+    if (!cvars_registered)
+    {
+        cvars_registered = true;
+        Cvar_RegisterVariable(&vr_enabled);
+        Cvar_RegisterVariable(&vr_world_scale);
+        Cvar_RegisterVariable(&vr_aimmode);
+        Cvar_RegisterVariable(&vr_movement_mode);
+        Cvar_RegisterVariable(&vr_snap_turn);
+        Cvar_RegisterVariable(&vr_turn_speed);
+        Cvar_RegisterVariable(&vr_gunangle);
+        Cvar_RegisterVariable(&vr_gunmodelpitch);
+        Cvar_RegisterVariable(&vr_gunmodely);
+        Cvar_RegisterVariable(&vr_gunmodelscale);
+        Cvar_RegisterVariable(&vr_lefthanded);
+        Cvar_RegisterVariable(&vr_crosshair);
+        Cvar_RegisterVariable(&vr_hud_scale);
+        Cvar_RegisterVariable(&vr_menu_scale);
+        Cvar_RegisterVariable(&vr_floor_offset);
+        Cvar_RegisterVariable(&vr_viewkick);
+        Cvar_RegisterVariable(&vr_joystick_yaw_multi);
+        Cvar_RegisterVariable(&vr_joystick_axis_deadzone);
 
-    Cvar_RegisterVariable(&vr_enabled);
-    Cvar_RegisterVariable(&vr_world_scale);
-    Cvar_RegisterVariable(&vr_aimmode);
-    Cvar_RegisterVariable(&vr_movement_mode);
-    Cvar_RegisterVariable(&vr_snap_turn);
-    Cvar_RegisterVariable(&vr_turn_speed);
-    Cvar_RegisterVariable(&vr_gunangle);
-    Cvar_RegisterVariable(&vr_gunmodelpitch);
-    Cvar_RegisterVariable(&vr_gunmodely);
-    Cvar_RegisterVariable(&vr_gunmodelscale);
-    Cvar_RegisterVariable(&vr_lefthanded);
-    Cvar_RegisterVariable(&vr_crosshair);
-    Cvar_RegisterVariable(&vr_hud_scale);
-    Cvar_RegisterVariable(&vr_menu_scale);
-    Cvar_RegisterVariable(&vr_floor_offset);
-    Cvar_RegisterVariable(&vr_viewkick);
-    Cvar_RegisterVariable(&vr_joystick_yaw_multi);
-    Cvar_RegisterVariable(&vr_joystick_axis_deadzone);
-
-    VR_InitWeaponCVars();
+        VR_InitWeaponCVars();
+    }
 
     if (!vr_enabled.value)
         return false;
+
+    if (COM_CheckParm("-vr") || COM_CheckParm("--vr"))
+        Cvar_SetValueQuick(&vr_enabled, 1.0f);
 
     Con_Printf("Initializing OpenXR VR Subsystem...\n");
 

@@ -50,8 +50,14 @@ static void InitWeaponCVar (int idx, const char *name, const char *x, const char
     Cvar_RegisterVariable(&(vr_weapon_offsets[idx].id));
 }
 
+static qboolean weapon_cvars_registered = false;
+
 void VR_InitWeaponCVars (void)
 {
+    if (weapon_cvars_registered)
+        return;
+    weapon_cvars_registered = true;
+
     int i = 0;
 
     // Vanilla Quake
