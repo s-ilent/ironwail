@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // r_main.c
 
 #include "quakedef.h"
+#include "vr.h"
 
 qboolean	r_cache_thrash;		// compatability
 
@@ -2043,6 +2044,91 @@ void R_RenderView (void)
 
 	if (!cl.worldmodel)
 		Sys_Error ("R_RenderView: NULL worldmodel");
+
+#ifdef USE_VR
+	if (vr_state.initialized && vr_enabled.value)
+	{
+		if (!VR_BeginFrame())
+			return;
+
+		for (int eye = 0; eye < 2; eye++)
+		{
+			vr_state.current_eye = eye;
+			vr_eye_t *vr_eye = &vr_state.eyes[eye];
+
+			// Acquire swapchain images
+			uint32_t color_idx = 0, depth_idx = 0;
+			XrSwapchainImageAcquireInfo acquireInfo = { .type = XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO };
+			xrAcquireSwapchainImage(vr_eye->color_swapchain.swapchain, &acquireInfo, &color_idx);
+			xrAcquireSwapchainImage(vr_eye->depth_swapchain.swapchain, &acquireInfo, &depth_idx);
+
+			XrSwapchainImageWaitInfo waitInfo = { .type = XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO, .timeout = XR_INFINITE_DURATION };
+			xrWaitSwapchainImage(vr_eye->color_swapchain.swapchain, &waitInfo);
+			xrWaitSwapchainImage(vr_eye->depth_swapchain.swapchain, &waitInfo);
+
+			vr_swapchain_image_fbo_t *eye_fbo = &vr_eye->color_swapchain.fbos[color_idx];
+
+			// Setup stereo projection & view matrices
+			GL_FrustumMatrix_VR(r_matproj,
+				tanf(vr_eye->fov.angleLeft),
+				tanf(vr_eye->fov.angleRight),
+				tanf(vr_eye->fov.angleUp),
+				tanf(vr_eye->fov.angleDown),
+				0.5f, gl_farclip.value);
+
+			r_fovx = vr_eye->fov_x;
+			r_fovy = vr_eye->fov_y;
+
+			// View matrix from eye pose
+			vec3_t eye_angles;
+			QuatToYawPitchRoll(vr_eye->pose.orientation, eye_angles);
+
+			float rotation[16], translation[16];
+			RotationMatrix(r_matview, DEG2RAD(-eye_angles[ROLL]), 0);
+			RotationMatrix(rotation, DEG2RAD(-eye_angles[PITCH]), 1);
+			MatrixMultiply(r_matview, rotation);
+			RotationMatrix(rotation, DEG2RAD(-eye_angles[YAW]), 2);
+			MatrixMultiply(r_matview, rotation);
+
+			vec3_t eye_org;
+			eye_org[0] = -vr_eye->pose.position.z * METERS_TO_UNITS + cl_entities[cl.viewentity].origin[0];
+			eye_org[1] = -vr_eye->pose.position.x * METERS_TO_UNITS + cl_entities[cl.viewentity].origin[1];
+			eye_org[2] =  vr_eye->pose.position.y * METERS_TO_UNITS + cl_entities[cl.viewentity].origin[2] + cl.viewheight;
+
+			TranslationMatrix(translation, -eye_org[0], -eye_org[1], -eye_org[2]);
+			MatrixMultiply(r_matview, translation);
+
+			memcpy(r_matviewproj, r_matproj, 16 * sizeof(float));
+			MatrixMultiply(r_matviewproj, r_matview);
+
+			ExtractFrustumPlane(r_matviewproj, 0,  1.f, true,  &frustum[0]);
+			ExtractFrustumPlane(r_matviewproj, 0, -1.f, false, &frustum[1]);
+			ExtractFrustumPlane(r_matviewproj, 1, -1.f, false, &frustum[2]);
+			ExtractFrustumPlane(r_matviewproj, 1,  1.f, true,  &frustum[3]);
+
+			GL_BindFramebufferFunc(GL_FRAMEBUFFER, eye_fbo->fbo);
+			glViewport(0, 0, vr_eye->width, vr_eye->height);
+
+			R_SetupView();
+			R_RenderScene();
+
+			// Release swapchain images
+			XrSwapchainImageReleaseInfo releaseInfo = { .type = XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO };
+			xrReleaseSwapchainImage(vr_eye->color_swapchain.swapchain, &releaseInfo);
+			xrReleaseSwapchainImage(vr_eye->depth_swapchain.swapchain, &releaseInfo);
+		}
+
+		VR_EndFrame();
+
+		// Companion Window Blit (Left Eye)
+		GL_BindFramebufferFunc(GL_READ_FRAMEBUFFER, vr_state.eyes[0].color_swapchain.fbos[0].fbo);
+		GL_BindFramebufferFunc(GL_DRAW_FRAMEBUFFER, 0);
+		GL_BlitFramebufferFunc(0, 0, vr_state.eyes[0].width, vr_state.eyes[0].height,
+							   0, 0, vid.width, vid.height,
+							   GL_COLOR_BUFFER_BIT, GL_LINEAR);
+		return;
+	}
+#endif
 
 	time1 = 0; /* avoid compiler warning */
 	if (r_speeds.value)

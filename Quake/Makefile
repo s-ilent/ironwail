@@ -13,6 +13,9 @@ USE_SDL2=1
 ### Enable/Disable Curl
 USE_CURL=1
 
+### Enable/Disable OpenXR VR Support
+USE_VR=1
+
 ### Enable/Disable codecs for streaming music support
 USE_CODEC_WAVE=1
 USE_CODEC_FLAC=0
@@ -108,6 +111,11 @@ else
 CFLAGS     += -DWITHOUT_CURL
 endif
 
+ifeq ($(USE_VR),1)
+CFLAGS     += -DUSE_VR
+COMMON_LIBS+= -lopenxr_loader
+endif
+
 ifneq ($(VORBISLIB),vorbis)
 ifneq ($(VORBISLIB),tremor)
 $(error Invalid VORBISLIB setting)
@@ -181,6 +189,11 @@ else
 COMMON_LIBS= -lGL -ldl -lm
 endif
 
+ifeq ($(USE_VR),1)
+CFLAGS     += -DUSE_VR
+COMMON_LIBS+= -lopenxr_loader
+endif
+
 LIBS = $(COMMON_LIBS) $(NET_LIBS) $(CODECLIBS)
 
 # name of this makefile, so we can use it as a dependency
@@ -233,9 +246,17 @@ GLOBJS = \
 	r_brush.o \
 	gl_model.o
 
+VROBJS = vr_openxr.o \
+	vr_math.o \
+	vr_weapon.o \
+	vr_input.o \
+	vr_render.o \
+	vr_ui.o
+
 OBJS = strlcat.o \
 	strlcpy.o \
 	$(GLOBJS) \
+	$(VROBJS) \
 	$(SYSOBJ_INPUT) \
 	$(COMOBJ_SND) \
 	$(SYSOBJ_SND) \
