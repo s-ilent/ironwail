@@ -340,8 +340,15 @@ qboolean VR_BeginFrame (void)
                     };
                     xrBeginSession(vr_state.session, &beginInfo);
                     vr_state.session_active = true;
+                } else if (sessionState->state == XR_SESSION_STATE_SYNCHRONIZED ||
+                           sessionState->state == XR_SESSION_STATE_VISIBLE ||
+                           sessionState->state == XR_SESSION_STATE_FOCUSED) {
+                    vr_state.session_active = true;
                 } else if (sessionState->state == XR_SESSION_STATE_STOPPING) {
                     xrEndSession(vr_state.session);
+                    vr_state.session_active = false;
+                } else if (sessionState->state == XR_SESSION_STATE_EXITING ||
+                           sessionState->state == XR_SESSION_STATE_LOSS_PENDING) {
                     vr_state.session_active = false;
                 }
                 break;
