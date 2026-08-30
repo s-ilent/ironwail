@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // r_misc.c
 
 #include "quakedef.h"
+#include "vr.h"
 
 //johnfitz -- new cvars
 extern cvar_t r_clearcolor;
@@ -365,6 +366,10 @@ void R_Init (void)
 
 	Sky_Init (); //johnfitz
 	Fog_Init (); //johnfitz
+
+#ifdef USE_VR
+	VR_Init ();
+#endif
 }
 
 /*
